@@ -1,0 +1,826 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>11.2.2.3 — Ең қысқа жолды іздеу (Логистика және маршруттау)</title>
+<style>
+  :root {
+    --bg: #f0f6ff;
+    --card: #ffffff;
+    --primary: #1d4ed8;
+    --primary-light: #dbeafe;
+    --accent: #0ea5e9;
+    --success: #16a34a;
+    --success-bg: #dcfce7;
+    --danger: #dc2626;
+    --danger-bg: #fee2e2;
+    --text: #0f172a;
+    --muted: #475569;
+    --border: #cbd5e1;
+  }
+  * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, sans-serif; }
+  body { margin: 0; background: var(--bg); color: var(--text); font-size: 17px; line-height: 1.55; }
+  header {
+    background: linear-gradient(135deg, #1e3a8a, #0284c7);
+    color: #fff; padding: 18px 24px;
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.12);
+  }
+  header h1 { margin: 0; font-size: 22px; }
+  header p { margin: 4px 0 0; font-size: 14px; opacity: 0.9; }
+  .top-actions { display: flex; gap: 10px; align-items: center; }
+  .badge-score {
+    background: #ffffff22; padding: 8px 14px; border-radius: 10px; font-weight: 700; font-size: 16px;
+  }
+  .btn {
+    border: none; border-radius: 10px; padding: 10px 18px; font-size: 16px; font-weight: 600;
+    cursor: pointer; transition: 0.2s; display: inline-flex; align-items: center; gap: 8px;
+  }
+  .btn-primary { background: var(--primary); color: #fff; }
+  .btn-primary:hover:not(:disabled) { background: #1e40af; }
+  .btn-success { background: var(--success); color: #fff; }
+  .btn-success:hover:not(:disabled) { background: #15803d; }
+  .btn-outline { background: #fff; color: var(--primary); border: 2px solid var(--primary); }
+  .btn-light { background: #e2e8f0; color: var(--text); }
+  .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+  .container { max-width: 1050px; margin: 24px auto; padding: 0 16px 40px; }
+
+  /* Navigation Steps */
+  .stepper {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 10px; margin-bottom: 22px;
+  }
+  .step-tab {
+    background: #fff; border: 2px solid var(--border); border-radius: 12px;
+    padding: 12px 14px; text-align: left; cursor: pointer; font-weight: 600; color: var(--muted);
+    transition: 0.2s;
+  }
+  .step-tab.active { border-color: var(--primary); background: var(--primary-light); color: var(--primary); }
+  .step-tab.done { border-color: var(--success); color: var(--success); }
+  .step-tab:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  .card {
+    background: var(--card); border-radius: 16px; padding: 24px;
+    box-shadow: 0 4px 16px rgba(15, 23, 42, 0.06); margin-bottom: 20px;
+    border: 1px solid #e2e8f0;
+  }
+  .hidden { display: none !important; }
+
+  .condition-box {
+    background: #f8fafc; border-left: 5px solid var(--primary);
+    padding: 14px 18px; border-radius: 10px; margin-bottom: 16px;
+  }
+  .descriptor-box {
+    background: #fffbeb; border: 1px solid #fcd34d; border-radius: 10px;
+    padding: 12px 16px; margin-bottom: 18px; font-size: 15px;
+  }
+  .descriptor-box h4 { margin: 0 0 6px; color: #92400e; }
+  .descriptor-box ul { margin: 0; padding-left: 20px; }
+
+  .goal-banner {
+    background: linear-gradient(135deg, #ecfdf5, #d1fae5);
+    border: 2px solid #10b981; border-radius: 14px; padding: 18px 20px; margin-top: 18px;
+  }
+
+  .grid-2 { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 20px; align-items: start; }
+  @media (max-width: 820px) { .grid-2 { grid-template-columns: 1fr; } }
+
+  input[type="text"], textarea, select {
+    width: 100%; padding: 11px 14px; border: 2px solid var(--border);
+    border-radius: 10px; font-size: 16px; margin-top: 6px;
+  }
+  input:focus, textarea:focus { outline: none; border-color: var(--primary); }
+
+  svg.graph-svg {
+    width: 100%; height: auto; background: #f8fafc;
+    border: 2px solid #cbd5e1; border-radius: 14px;
+  }
+  .node-circle { cursor: pointer; transition: 0.2s; }
+  .node-circle:hover { filter: brightness(0.95); }
+
+  .path-display {
+    background: #eff6ff; padding: 12px 16px; border-radius: 10px;
+    font-weight: 700; color: #1e3a8a; margin: 12px 0; border: 1px dashed #3b82f6;
+  }
+
+  .feedback {
+    padding: 14px 16px; border-radius: 10px; margin-top: 14px; font-weight: 600;
+  }
+  .feedback.ok { background: var(--success-bg); color: #14532d; border: 1px solid #86efac; }
+  .feedback.err { background: var(--danger-bg); color: #7f1d1d; border: 1px solid #fca5a5; }
+
+  table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 15px; }
+  th, td { border: 1px solid #cbd5e1; padding: 9px 12px; text-align: center; }
+  th { background: #e0f2fe; color: #0c4a6e; }
+  .locked-note {
+    display: inline-block; background: #e2e8f0; color: #334155;
+    padding: 4px 10px; border-radius: 6px; font-size: 14px; font-weight: 600;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>🚚 Ең қысқа жолды іздеу (Логистика және маршруттау)</h1>
+    <p>Оқу мақсаты: 11.2.2.3 — Қолданбалы есептеулерде ең қысқа жолды табу алгоритмдерін қолдану</p>
+  </div>
+  <div class="top-actions">
+    <div class="badge-score">Ұпай: <span id="totalScoreDisplay">0</span> / 10</div>
+    <button class="btn btn-light" onclick="openJournalModal()">📋 Нәтижелер журналы</button>
+  </div>
+</header>
+
+<div class="container">
+  <!-- Қадамдар мәзірі -->
+  <div class="stepper">
+    <button class="step-tab active" id="tab0" onclick="goStep(0)">0. Сабақты ашу (Кейс)</button>
+    <button class="step-tab" id="tab1" onclick="goStep(1)" disabled>1-тапсырма: Жеткізу маршруты (3 ұпай)</button>
+    <button class="step-tab" id="tab2" onclick="goStep(2)" disabled>2-тапсырма: Алгоритм қадамдары (3 ұпай)</button>
+    <button class="step-tab" id="tab3" onclick="goStep(3)" disabled>3-тапсырма: Кептеліс және шектеу (4 ұпай)</button>
+    <button class="step-tab" id="tab4" onclick="goStep(4)" disabled>Қорытынды нәтиже</button>
+  </div>
+
+  <!-- 0-КЕЗЕҢ: САБАҚТЫ АШУ (ФУНКЦИОНАЛДЫҚ САУАТТЫЛЫҚ) -->
+  <section class="card" id="step0">
+    <h2>🔍 Сабақты ашу: Функционалдық сауаттылық сұрағы</h2>
+    <div class="grid-2" style="margin-bottom: 16px;">
+      <div>
+        <label><strong>Оқушының аты-жөні:</strong></label>
+        <input type="text" id="studentName" placeholder="Мысалы: Әлихан Серікұлы">
+      </div>
+      <div>
+        <label><strong>Сыныбы:</strong></label>
+        <input type="text" id="studentClass" placeholder="Мысалы: 11 «А»">
+      </div>
+    </div>
+
+    <div class="condition-box">
+      <strong>Өмірлік жағдай (Логистикалық кейс):</strong><br>
+      Қаладағы жедел жәрдем көлігі мен жеткізу курьері бір мезетте <b>«Қойма»</b> нүктесінен <b>«Аурухана»</b> нүктесіне жетуі тиіс. Картада 3 жол бар:
+      <ul>
+        <li><b>1-жол:</b> 4 км, бірақ кептеліс пен бағдаршамдар көп (уақыты — 22 мин).</li>
+        <li><b>2-жол:</b> 7 км, айналма тас жол, кептеліс жоқ (уақыты — 11 мин).</li>
+        <li><b>3-жол:</b> 5 км, жол жөндеу жүріп жатыр, жүк көліктеріне жабық (уақыты — 18 мин).</li>
+      </ul>
+      <strong>Сұрақ:</strong> Қай жол «ең қысқа» деп есептеледі және неге? Егер қалада 500 қиылыс болса, жүргізуші мен навигатор бағдарламасы тиімді жолды қалай табады деп ойлайсың?
+    </div>
+
+    <label><strong>Өз ойыңды жаз (міндетті түрде):</strong></label>
+    <textarea id="openOpinion" rows="3" placeholder="Ойыңды осында жаз..."></textarea>
+
+    <div style="margin-top: 16px;">
+      <button class="btn btn-primary" id="btnOpenGoal" onclick="submitOpening()">Ойымды сақтау және сабақ мақсатын ашу →</button>
+    </div>
+
+    <div id="goalReveal" class="goal-banner hidden">
+      <h3 style="margin:0 0 6px; color:#065f46;">🎯 Бүгінгі сабақтың мақсаты ашылды!</h3>
+      <p style="margin:0;">
+        <b>11.2.2.3:</b> Қолданбалы есептеулерде (маршруттау, логистика) ең қысқа жолды табу үшін <b>графтарды айналып өту алгоритмдерін</b> қолдану.<br>
+        <i>Қорытынды:</i> Графтағы «ең қысқа жол» әрқашан километр емес — ол <b>қабырға салмағы</b> (уақыт, шығын, кептеліс коэффициенті) ең аз болатын бағыт!
+      </p>
+      <button class="btn btn-success" style="margin-top:12px;" onclick="goStep(1)">1-тапсырмаға өту →</button>
+    </div>
+  </section>
+
+  <!-- 1-ТАПСЫРМА -->
+  <section class="card hidden" id="step1">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <h2>1-тапсырма: Курьердің ең тиімді бағытын табу</h2>
+      <span class="locked-note" id="status1">Орындалмаған (3 ұпай)</span>
+    </div>
+
+    <div class="condition-box">
+      <strong>Тапсырма шарты:</strong> Курьер <b>A (Қойма)</b> нүктесінен <b>E (Клиент)</b> нүктесіне ең аз уақыт жұмсап жетуі керек. Графтағы сандар — жолға кететін <b>минуттар</b>. Төбелерді ретімен басып, <b>A-дан E-ге дейінгі ең қысқа бағытты</b> құрастыр.
+    </div>
+
+    <div class="descriptor-box">
+      <h4>📌 Дескрипторлар (Барлығы — 3 ұпай):</h4>
+      <ul>
+        <li>Бастапқы <b>A</b> және соңғы <b>E</b> төбелерін дұрыс байланыстырады — <b>1 ұпай</b>;</li>
+        <li>Қабырға салмақтарының қосындысы ең аз болатын бағытты анықтайды — <b>2 ұпай</b>.</li>
+      </ul>
+    </div>
+
+    <div class="grid-2">
+      <div>
+        <svg id="svgTask1" class="graph-svg" viewBox="0 0 520 300"></svg>
+      </div>
+      <div>
+        <p><strong>Таңдалған бағыт:</strong></p>
+        <div class="path-display" id="path1Text">A</div>
+        <p>Жалпы уақыт: <strong id="weight1Text">0</strong> мин</p>
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+          <button class="btn btn-light" id="reset1Btn" onclick="resetGraph1()">Қайта таңдау</button>
+          <button class="btn btn-primary" id="check1Btn" onclick="checkTask1()">Тексеру және бекіту (1 рет)</button>
+        </div>
+        <div id="fb1" class="feedback hidden"></div>
+        <button class="btn btn-success hidden" id="next1Btn" style="margin-top:12px;" onclick="goStep(2)">2-тапсырмаға өту →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2-ТАПСЫРМА -->
+  <section class="card hidden" id="step2">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <h2>2-тапсырма: Дейкстра алгоритмін қадамдап бақылау</h2>
+      <span class="locked-note" id="status2">Орындалмаған (3 ұпай)</span>
+    </div>
+
+    <div class="condition-box">
+      <strong>Тапсырма шарты:</strong> Төмендегі <b>«Алгоритм қадамы»</b> батырмасын басып, Дейкстра алгоритмі <b>S</b> төбесінен бастап көрші төбелерге дейінгі ең қысқа қашықтықты қалай жаңартатынын бақыла. Содан кейін 3 бақылау сұрағына жауап бер.
+    </div>
+
+    <div class="descriptor-box">
+      <h4>📌 Дескрипторлар (Барлығы — 3 ұпай):</h4>
+      <ul>
+        <li>Алгоритмнің бастапқы мәнін (шексіздік / 0) дұрыс анықтайды — <b>1 ұпай</b>;</li>
+        <li>Қабырғаны босаңсыту (жаңарту) нәтижесінде табылған мәнді көрсетеді — <b>1 ұпай</b>;</li>
+        <li>Соңғы <b>F</b> төбесіне дейінгі ең қысқа жол ұзындығын табады — <b>1 ұпай</b>.</li>
+      </ul>
+    </div>
+
+    <div class="grid-2">
+      <div>
+        <svg id="svgTask2" class="graph-svg" viewBox="0 0 520 270"></svg>
+        <div style="margin-top:10px; display:flex; gap:10px; align-items:center;">
+          <button class="btn btn-primary" onclick="nextDijkstraStep()">▶ Алгоритм қадамы (<span id="dStepNum">0</span>/5)</button>
+          <button class="btn btn-light" onclick="resetDijkstra()">Басынан</button>
+        </div>
+        <p id="dStepDesc" style="margin-top:8px; font-weight:600; color:#1e3a8a;">Қадамды бастау үшін батырманы бас.</p>
+        <table>
+          <thead><tr><th>Төбе</th><th>S</th><th>A</th><th>B</th><th>C</th><th>F</th></tr></thead>
+          <tbody><tr id="dTableRow"><td>Ең аз жол</td><td>0</td><td>∞</td><td>∞</td><td>∞</td><td>∞</td></tr></tbody>
+        </table>
+      </div>
+
+      <div>
+        <label><strong>1. Алгоритм басталғанда S-тен басқа төбелерге қандай бастапқы мән беріледі?</strong></label>
+        <select id="q2_1">
+          <option value="">-- Таңда --</option>
+          <option value="0">0 (нөл)</option>
+          <option value="inf">∞ (шексіздік)</option>
+          <option value="1">1 (бір)</option>
+        </select>
+
+        <label style="display:block; margin-top:12px;"><strong>2. Барлық қадам аяқталғанда B төбесіне дейінгі ең қысқа қашықтық нешеге тең?</strong></label>
+        <select id="q2_2">
+          <option value="">-- Таңда --</option>
+          <option value="6">6</option>
+          <option value="7">7</option>
+          <option value="9">9</option>
+        </select>
+
+        <label style="display:block; margin-top:12px;"><strong>3. S төбесінен F төбесіне дейінгі ең қысқа жол нешеге тең?</strong></label>
+        <select id="q2_3">
+          <option value="">-- Таңда --</option>
+          <option value="10">10</option>
+          <option value="12">12</option>
+          <option value="15">15</option>
+        </select>
+
+        <button class="btn btn-primary" id="check2Btn" style="margin-top:16px;" onclick="checkTask2()">Тексеру және бекіту (1 рет)</button>
+        <div id="fb2" class="feedback hidden"></div>
+        <button class="btn btn-success hidden" id="next2Btn" style="margin-top:12px;" onclick="goStep(3)">3-тапсырмаға өту →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3-ТАПСЫРМА -->
+  <section class="card hidden" id="step3">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <h2>3-тапсырма: Қолданбалы логистика (Кептеліс және міндетті бекет)</h2>
+      <span class="locked-note" id="status3">Орындалмаған (4 ұпай)</span>
+    </div>
+
+    <div class="condition-box">
+      <strong>Тапсырма шарты:</strong> Жүк көлігі <b>Қойма (1)</b> нүктесінен <b>Дүкен (6)</b> нүктесіне тауар жеткізеді.
+      <ul>
+        <li><b>3 → 5</b> жолында апат болып, жол <b>ЖАБЫҚ</b> (қызыл сызық);</li>
+        <li>Көлік жол-жөнекей құжат рәсімдеу үшін <b>Кеден (4)</b> нүктесіне <b>міндетті түрде соғуы</b> керек.</li>
+      </ul>
+      Осы екі шектеуді ескеріп, <b>1-ден 6-ға дейінгі ең қысқа бағытты</b> графтан таңда!
+    </div>
+
+    <div class="descriptor-box">
+      <h4>📌 Дескрипторлар (Барлығы — 4 ұпай):</h4>
+      <ul>
+        <li>Жабық <b>3 → 5</b> жолын қолданбайды — <b>1 ұпай</b>;</li>
+        <li>Міндетті <b>4 (Кеден)</b> төбесі арқылы өтеді — <b>1 ұпай</b>;</li>
+        <li>Шектеулерді сақтай отырып, ең аз салмақты маршрутты табады — <b>2 ұпай</b>.</li>
+      </ul>
+    </div>
+
+    <div class="grid-2">
+      <div>
+        <svg id="svgTask3" class="graph-svg" viewBox="0 0 540 310"></svg>
+      </div>
+      <div>
+        <p><strong>Таңдалған маршрут:</strong></p>
+        <div class="path-display" id="path3Text">1</div>
+        <p>Жалпы шығын/уақыт: <strong id="weight3Text">0</strong></p>
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+          <button class="btn btn-light" id="reset3Btn" onclick="resetGraph3()">Қайта таңдау</button>
+          <button class="btn btn-primary" id="check3Btn" onclick="checkTask3()">Тексеру және бекіту (1 рет)</button>
+        </div>
+        <div id="fb3" class="feedback hidden"></div>
+        <button class="btn btn-success hidden" id="next3Btn" style="margin-top:12px;" onclick="goStep(4)">Қорытынды нәтижені көру →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4-КЕЗЕҢ: ҚОРЫТЫНДЫ -->
+  <section class="card hidden" id="step4">
+    <h2>🏆 Сабақ қорытындысы және оқушы нәтижесі</h2>
+    <div id="summaryBox" class="condition-box"></div>
+    <div style="display:flex; gap:12px; flex-wrap:wrap;">
+      <button class="btn btn-primary" onclick="downloadStudentResult()">📥 Нәтижені файл ретінде жүктеу (.txt)</button>
+      <button class="btn btn-outline" onclick="openJournalModal()">📋 Сынып журналын көру</button>
+    </div>
+  </section>
+</div>
+
+<!-- ЖУРНАЛ МОДАЛЬ ТЕРЕЗЕСІ -->
+<div id="journalModal" class="hidden" style="position:fixed; inset:0; background:rgba(15,23,42,0.65); display:flex; align-items:center; justify-content:center; padding:16px; z-index:99;">
+  <div style="background:#fff; border-radius:16px; max-width:850px; width:100%; max-height:85vh; overflow:auto; padding:24px;">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <h3 style="margin:0;">📋 Орындалған нәтижелер журналы (тек 1-ші орындау)</h3>
+      <button class="btn btn-light" onclick="closeJournalModal()">✕ Жабу</button>
+    </div>
+    <p style="font-size:14px; color:#475569;">Әр оқушының тек алғашқы бекітілген жауаптары сақталады.</p>
+    <div id="journalTableWrap"></div>
+    <div style="margin-top:14px; display:flex; gap:10px;">
+      <button class="btn btn-primary" onclick="exportJournalCSV()">📊 Excel/CSV жүктеу</button>
+      <button class="btn btn-light" onclick="clearJournal()">🗑 Журналды тазалау</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  // ҚАЛАСАҢЫЗ ОСЫ ЖЕРГЕ GOOGLE APPS SCRIPT WEB APP СІЛТЕМЕСІН ҚОЙЫҢЫЗ:
+  const GOOGLE_SHEET_WEBHOOK_URL = "";
+
+  const STORAGE_KEY = "uztaz_11_2_2_3_results_v1";
+
+  let state = {
+    name: "",
+    sClass: "",
+    opinion: "",
+    goalOpened: false,
+    t1: { done: false, score: 0, answer: "" },
+    t2: { done: false, score: 0, answer: "" },
+    t3: { done: false, score: 0, answer: "" }
+  };
+
+  function totalScore() {
+    return state.t1.score + state.t2.score + state.t3.score;
+  }
+
+  function updateHeaderScore() {
+    document.getElementById("totalScoreDisplay").textContent = totalScore();
+  }
+
+  function goStep(idx) {
+    for (let i = 0; i <= 4; i++) {
+      document.getElementById("step" + i).classList.toggle("hidden", i !== idx);
+      document.getElementById("tab" + i).classList.toggle("active", i === idx);
+    }
+    if (idx === 4) renderSummary();
+  }
+
+  // 0-КЕЗЕҢ: САБАҚТЫ АШУ
+  function submitOpening() {
+    const name = document.getElementById("studentName").value.trim();
+    const sClass = document.getElementById("studentClass").value.trim();
+    const opinion = document.getElementById("openOpinion").value.trim();
+
+    if (!name || !sClass) {
+      alert("Алдымен аты-жөніңді және сыныбыңды енгіз!");
+      return;
+    }
+    if (opinion.length < 10) {
+      alert("Функционалдық сұраққа өз ойыңды толығырақ жаз (кемінде 1-2 сөйлем).");
+      return;
+    }
+
+    state.name = name;
+    state.sClass = sClass;
+    state.opinion = opinion;
+    state.goalOpened = true;
+
+    document.getElementById("studentName").disabled = true;
+    document.getElementById("studentClass").disabled = true;
+    document.getElementById("openOpinion").disabled = true;
+    document.getElementById("btnOpenGoal").disabled = true;
+
+    document.getElementById("goalReveal").classList.remove("hidden");
+    document.getElementById("tab0").classList.add("done");
+    document.getElementById("tab1").disabled = false;
+    saveToJournal();
+  }
+
+  // ================= 1-ТАПСЫРМА ГРАФЫ =================
+  // Оңтайлы жол: A -> C (5) -> B (3) -> D (4) -> E (6) = 18 мин
+  const nodes1 = {
+    A: { x: 65, y: 150, label: "A (Қойма)" },
+    B: { x: 220, y: 65, label: "B" },
+    C: { x: 220, y: 235, label: "C" },
+    D: { x: 370, y: 150, label: "D" },
+    E: { x: 465, y: 150, label: "E (Клиент)" }
+  };
+  const edges1 = [
+    ["A", "B", 12], ["A", "C", 5],
+    ["C", "B", 3], ["B", "D", 4],
+    ["C", "D", 11], ["B", "E", 15],
+    ["D", "E", 6]
+  ];
+  let path1 = ["A"];
+
+  function getEdge1(u, v) {
+    return edges1.find(e => (e[0] === u && e[1] === v) || (e[0] === v && e[1] === u));
+  }
+
+  function renderGraph1() {
+    const svg = document.getElementById("svgTask1");
+    let html = "";
+    edges1.forEach(([u, v, w]) => {
+      const p1 = nodes1[u], p2 = nodes1[v];
+      let active = false;
+      for (let i = 0; i < path1.length - 1; i++) {
+        if ((path1[i] === u && path1[i+1] === v) || (path1[i] === v && path1[i+1] === u)) active = true;
+      }
+      const mx = (p1.x + p2.x) / 2, my = (p1.y + p2.y) / 2;
+      html += `<line x1="${p1.x}" y1="${p1.y}" x2="${p2.x}" y2="${p2.y}" stroke="${active ? '#16a34a' : '#94a3b8'}" stroke-width="${active ? 5 : 3}" />`;
+      html += `<rect x="${mx-15}" y="${my-12}" width="30" height="24" rx="6" fill="#fff" stroke="#cbd5e1" />`;
+      html += `<text x="${mx}" y="${my+5}" text-anchor="middle" font-weight="bold" font-size="14" fill="#0f172a">${w}</text>`;
+    });
+
+    Object.entries(nodes1).forEach(([id, n]) => {
+      const inPath = path1.includes(id);
+      const isLast = path1[path1.length - 1] === id;
+      html += `<circle class="node-circle" cx="${n.x}" cy="${n.y}" r="24" fill="${isLast ? '#1d4ed8' : (inPath ? '#16a34a' : '#fff')}" stroke="#1e293b" stroke-width="2.5" onclick="clickNode1('${id}')" />`;
+      html += `<text x="${n.x}" y="${n.y+5}" text-anchor="middle" font-weight="bold" font-size="15" fill="${inPath ? '#fff' : '#0f172a'}" pointer-events="none">${id}</text>`;
+      html += `<text x="${n.x}" y="${n.y+40}" text-anchor="middle" font-size="12" fill="#334155">${n.label}</text>`;
+    });
+    svg.innerHTML = html;
+
+    let sum = 0;
+    for (let i = 0; i < path1.length - 1; i++) {
+      sum += getEdge1(path1[i], path1[i+1])[2];
+    }
+    document.getElementById("path1Text").textContent = path1.join(" → ");
+    document.getElementById("weight1Text").textContent = sum;
+  }
+
+  function clickNode1(id) {
+    if (state.t1.done) return;
+    const last = path1[path1.length - 1];
+    if (id === last || path1.includes(id)) return;
+    if (!getEdge1(last, id)) {
+      alert(`${last} төбесінен ${id} төбесіне тікелей жол жоқ!`);
+      return;
+    }
+    path1.push(id);
+    renderGraph1();
+  }
+
+  function resetGraph1() {
+    if (state.t1.done) return;
+    path1 = ["A"];
+    renderGraph1();
+  }
+
+  function checkTask1() {
+    if (state.t1.done) return;
+    const last = path1[path1.length - 1];
+    if (last !== "E") {
+      alert("Бағыт міндетті түрде E (Клиент) нүктесінде аяқталуы керек!");
+      return;
+    }
+    let sum = 0;
+    for (let i = 0; i < path1.length - 1; i++) sum += getEdge1(path1[i], path1[i+1])[2];
+
+    let pts = 1; // E-ге жеткені үшін 1 ұпай
+    if (sum === 18) pts = 3; // Ең қысқа жол A-C-B-D-E = 18
+
+    state.t1 = { done: true, score: pts, answer: `${path1.join("→")} (${sum} мин)` };
+    document.getElementById("check1Btn").disabled = true;
+    document.getElementById("reset1Btn").disabled = true;
+    document.getElementById("status1").textContent = `Бекітілді: ${pts} / 3 ұпай`;
+    document.getElementById("tab1").classList.add("done");
+    document.getElementById("tab2").disabled = false;
+    document.getElementById("next1Btn").classList.remove("hidden");
+
+    const fb = document.getElementById("fb1");
+    fb.classList.remove("hidden");
+    if (pts === 3) {
+      fb.className = "feedback ok";
+      fb.innerHTML = `✅ Тамаша! Ең қысқа жол: <b>A → C → B → D → E = 18 минут</b>. (3/3 ұпай)`;
+    } else {
+      fb.className = "feedback err";
+      fb.innerHTML = `⚠️ Сен E нүктесіне <b>${sum} минутта</b> жеттің (1 ұпай). Ең қысқа бағыт: <b>A → C → B → D → E = 18 минут</b> еді.`;
+    }
+    updateHeaderScore();
+    saveToJournal();
+  }
+
+  // ================= 2-ТАПСЫРМА: ДЕЙКСТРА ВИЗУАЛИЗАТОРЫ =================
+  const dNodes = {
+    S: { x: 65, y: 135 },
+    A: { x: 200, y: 55 },
+    B: { x: 200, y: 215 },
+    C: { x: 350, y: 55 },
+    F: { x: 455, y: 135 }
+  };
+  const dEdges = [
+    ["S", "A", 4], ["S", "B", 8],
+    ["A", "B", 2], ["A", "C", 7],
+    ["B", "C", 3], ["B", "F", 9],
+    ["C", "F", 3]
+  ];
+  const dSteps = [
+    { cur: null, dist: { S: 0, A: "∞", B: "∞", C: "∞", F: "∞" }, desc: "Бастапқы күй: S = 0, қалған төбелер = ∞." },
+    { cur: "S", dist: { S: 0, A: 4, B: 8, C: "∞", F: "∞" }, desc: "1-қадам: S төбесінен көршілер жаңарды: A = 4, B = 8." },
+    { cur: "A", dist: { S: 0, A: 4, B: 6, C: 11, F: "∞" }, desc: "2-қадам: Ең кіші A(4) таңдалды. B = min(8, 4+2) = 6 болып жаңарды! C = 11." },
+    { cur: "B", dist: { S: 0, A: 4, B: 6, C: 9, F: 15 }, desc: "3-қадам: Ең кіші B(6) таңдалды. C = min(11, 6+3) = 9! F = 6+9 = 15." },
+    { cur: "C", dist: { S: 0, A: 4, B: 6, C: 9, F: 12 }, desc: "4-қадам: Ең кіші C(9) таңдалды. F = min(15, 9+3) = 12!" },
+    { cur: "F", dist: { S: 0, A: 4, B: 6, C: 9, F: 12 }, desc: "5-қадам (Аяқталды): S → A → B → C → F ең қысқа жол = 12." }
+  ];
+  let curDStep = 0;
+
+  function renderDijkstra() {
+    const st = dSteps[curDStep];
+    const svg = document.getElementById("svgTask2");
+    let html = "";
+    dEdges.forEach(([u, v, w]) => {
+      const p1 = dNodes[u], p2 = dNodes[v];
+      const mx = (p1.x + p2.x)/2, my = (p1.y + p2.y)/2;
+      html += `<line x1="${p1.x}" y1="${p1.y}" x2="${p2.x}" y2="${p2.y}" stroke="#94a3b8" stroke-width="3" />`;
+      html += `<rect x="${mx-14}" y="${my-11}" width="28" height="22" rx="5" fill="#fff" stroke="#cbd5e1" />`;
+      html += `<text x="${mx}" y="${my+5}" text-anchor="middle" font-size="13" font-weight="bold">${w}</text>`;
+    });
+    Object.entries(dNodes).forEach(([id, n]) => {
+      const isCur = st.cur === id;
+      html += `<circle cx="${n.x}" cy="${n.y}" r="23" fill="${isCur ? '#f59e0b' : '#1d4ed8'}" stroke="#0f172a" stroke-width="2" />`;
+      html += `<text x="${n.x}" y="${n.y+5}" text-anchor="middle" fill="#fff" font-weight="bold">${id}</text>`;
+      html += `<text x="${n.x}" y="${n.y-30}" text-anchor="middle" fill="#b91c1c" font-weight="bold" font-size="14">[${st.dist[id]}]</text>`;
+    });
+    svg.innerHTML = html;
+    document.getElementById("dStepNum").textContent = curDStep;
+    document.getElementById("dStepDesc").textContent = st.desc;
+    document.getElementById("dTableRow").innerHTML =
+      `<td>Ең аз жол</td><td>${st.dist.S}</td><td>${st.dist.A}</td><td>${st.dist.B}</td><td>${st.dist.C}</td><td>${st.dist.F}</td>`;
+  }
+
+  function nextDijkstraStep() {
+    if (curDStep < dSteps.length - 1) { curDStep++; renderDijkstra(); }
+  }
+  function resetDijkstra() { curDStep = 0; renderDijkstra(); }
+
+  function checkTask2() {
+    if (state.t2.done) return;
+    const a1 = document.getElementById("q2_1").value;
+    const a2 = document.getElementById("q2_2").value;
+    const a3 = document.getElementById("q2_3").value;
+    if (!a1 || !a2 || !a3) { alert("Барлық 3 сұраққа жауап таңда!"); return; }
+
+    let pts = 0;
+    if (a1 === "inf") pts++;
+    if (a2 === "6") pts++;
+    if (a3 === "12") pts++;
+
+    state.t2 = { done: true, score: pts, answer: `1:${a1}, 2:${a2}, 3:${a3}` };
+    ["q2_1","q2_2","q2_3","check2Btn"].forEach(id => document.getElementById(id).disabled = true);
+    document.getElementById("status2").textContent = `Бекітілді: ${pts} / 3 ұпай`;
+    document.getElementById("tab2").classList.add("done");
+    document.getElementById("tab3").disabled = false;
+    document.getElementById("next2Btn").classList.remove("hidden");
+
+    const fb = document.getElementById("fb2");
+    fb.classList.remove("hidden");
+    fb.className = pts === 3 ? "feedback ok" : "feedback err";
+    fb.innerHTML = `Сен <b>${pts} / 3 ұпай</b> жинадың. (Дұрыс жауаптар: ∞, 6, 12)`;
+    updateHeaderScore();
+    saveToJournal();
+  }
+
+  // ================= 3-ТАПСЫРМА ГРАФЫ =================
+  // Оңтайлы жол (3-5 жабық, 4 міндетті): 1 -> 2 (4) -> 4 (5) -> 5 (3) -> 6 (4) = 16
+  const nodes3 = {
+    "1": { x: 60, y: 155, label: "1 (Қойма)" },
+    "2": { x: 200, y: 65, label: "2" },
+    "3": { x: 200, y: 245, label: "3" },
+    "4": { x: 340, y: 155, label: "4 (Кеден★)" },
+    "5": { x: 410, y: 255, label: "5" },
+    "6": { x: 480, y: 95, label: "6 (Дүкен)" }
+  };
+  const edges3 = [
+    ["1", "2", 4, false],
+    ["1", "3", 3, false],
+    ["2", "4", 5, false],
+    ["2", "6", 11, false],
+    ["3", "4", 7, false],
+    ["3", "5", 2, true],  // ЖАБЫҚ
+    ["4", "5", 3, false],
+    ["4", "6", 9, false],
+    ["5", "6", 4, false]
+  ];
+  let path3 = ["1"];
+
+  function getEdge3(u, v) {
+    return edges3.find(e => (e[0] === u && e[1] === v) || (e[0] === v && e[1] === u));
+  }
+
+  function renderGraph3() {
+    const svg = document.getElementById("svgTask3");
+    let html = "";
+    edges3.forEach(([u, v, w, closed]) => {
+      const p1 = nodes3[u], p2 = nodes3[v];
+      let active = false;
+      for (let i = 0; i < path3.length - 1; i++) {
+        if ((path3[i] === u && path3[i+1] === v) || (path3[i] === v && path3[i+1] === u)) active = true;
+      }
+      const mx = (p1.x + p2.x)/2, my = (p1.y + p2.y)/2;
+      html += `<line x1="${p1.x}" y1="${p1.y}" x2="${p2.x}" y2="${p2.y}" stroke="${closed ? '#dc2626' : (active ? '#16a34a' : '#94a3b8')}" stroke-width="${active ? 5 : 3}" ${closed ? 'stroke-dasharray="7,5"' : ''} />`;
+      html += `<rect x="${mx-16}" y="${my-12}" width="32" height="24" rx="6" fill="${closed ? '#fee2e2' : '#fff'}" stroke="#cbd5e1" />`;
+      html += `<text x="${mx}" y="${my+5}" text-anchor="middle" font-weight="bold" font-size="13" fill="${closed ? '#dc2626' : '#0f172a'}">${closed ? '✕' : w}</text>`;
+    });
+
+    Object.entries(nodes3).forEach(([id, n]) => {
+      const inPath = path3.includes(id);
+      const isLast = path3[path3.length - 1] === id;
+      const fill = isLast ? '#1d4ed8' : (inPath ? '#16a34a' : (id === "4" ? '#fef08a' : '#fff'));
+      html += `<circle class="node-circle" cx="${n.x}" cy="${n.y}" r="23" fill="${fill}" stroke="#1e293b" stroke-width="2.5" onclick="clickNode3('${id}')" />`;
+      html += `<text x="${n.x}" y="${n.y+5}" text-anchor="middle" font-weight="bold" font-size="15" fill="${inPath ? '#fff' : '#0f172a'}" pointer-events="none">${id}</text>`;
+      html += `<text x="${n.x}" y="${n.y+38}" text-anchor="middle" font-size="12" font-weight="600" fill="#334155">${n.label}</text>`;
+    });
+    svg.innerHTML = html;
+
+    let sum = 0;
+    for (let i = 0; i < path3.length - 1; i++) sum += getEdge3(path3[i], path3[i+1])[2];
+    document.getElementById("path3Text").textContent = path3.join(" → ");
+    document.getElementById("weight3Text").textContent = sum;
+  }
+
+  function clickNode3(id) {
+    if (state.t3.done) return;
+    const last = path3[path3.length - 1];
+    if (id === last || path3.includes(id)) return;
+    const edge = getEdge3(last, id);
+    if (!edge) { alert(`${last} және ${id} арасында тікелей жол жоқ!`); return; }
+    if (edge[3]) { alert("Бұл жол (3 → 5) апатқа байланысты ЖАБЫҚ!"); return; }
+    path3.push(id);
+    renderGraph3();
+  }
+
+  function resetGraph3() {
+    if (state.t3.done) return;
+    path3 = ["1"];
+    renderGraph3();
+  }
+
+  function checkTask3() {
+    if (state.t3.done) return;
+    if (path3[path3.length - 1] !== "6") {
+      alert("Маршрут 6 (Дүкен) нүктесінде аяқталуы тиіс!");
+      return;
+    }
+    let sum = 0;
+    for (let i = 0; i < path3.length - 1; i++) sum += getEdge3(path3[i], path3[i+1])[2];
+
+    const visited4 = path3.includes("4");
+    let pts = 1; // Жабық жолды қолданбағаны үшін 1 ұпай
+    if (visited4) pts += 1; // 4-ке соққаны үшін +1 ұпай
+    if (visited4 && sum === 16) pts += 2; // Ең қысқа 1-2-4-5-6 = 16 үшін +2 ұпай
+
+    state.t3 = { done: true, score: pts, answer: `${path3.join("→")} (${sum})` };
+    document.getElementById("check3Btn").disabled = true;
+    document.getElementById("reset3Btn").disabled = true;
+    document.getElementById("status3").textContent = `Бекітілді: ${pts} / 4 ұпай`;
+    document.getElementById("tab3").classList.add("done");
+    document.getElementById("tab4").disabled = false;
+    document.getElementById("next3Btn").classList.remove("hidden");
+
+    const fb = document.getElementById("fb3");
+    fb.classList.remove("hidden");
+    if (pts === 4) {
+      fb.className = "feedback ok";
+      fb.innerHTML = `✅ Өте жақсы! Барлық логистикалық шектеу сақталды: <b>1 → 2 → 4 → 5 → 6 = 16</b> (4/4 ұпай).`;
+    } else {
+      fb.className = "feedback err";
+      fb.innerHTML = `⚠️ Сен <b>${pts} / 4 ұпай</b> алдың. ${!visited4 ? "Міндетті 4 (Кеден) нүктесіне соқпадың!" : ""} Ең тиімді бағыт: <b>1 → 2 → 4 → 5 → 6 = 16</b>.`;
+    }
+    updateHeaderScore();
+    saveToJournal();
+  }
+
+  // ================= ҚОРЫТЫНДЫ ЖӘНЕ ЖУРНАЛ =================
+  function renderSummary() {
+    document.getElementById("summaryBox").innerHTML = `
+      <p><strong>Оқушы:</strong> ${state.name} (${state.sClass})</p>
+      <p><strong>Сабақты ашудағы жазбаша ойы:</strong><br><em>«${state.opinion}»</em></p>
+      <hr>
+      <p><strong>1-тапсырма:</strong> ${state.t1.answer || "Орындалмаған"} — <b>${state.t1.score} / 3 ұпай</b></p>
+      <p><strong>2-тапсырма:</strong> ${state.t2.answer || "Орындалмаған"} — <b>${state.t2.score} / 3 ұпай</b></p>
+      <p><strong>3-тапсырма:</strong> ${state.t3.answer || "Орындалмаған"} — <b>${state.t3.score} / 4 ұпай</b></p>
+      <h3 style="color:#1d4ed8; margin-bottom:0;">Жалпы қорытынды балл: ${totalScore()} / 10</h3>
+    `;
+  }
+
+  function saveToJournal() {
+    if (!state.name) return;
+    const list = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+    const key = (state.name + "_" + state.sClass).toLowerCase();
+    const idx = list.findIndex(item => item.key === key);
+    const record = {
+      key,
+      date: new Date().toLocaleString("kk-KZ"),
+      name: state.name,
+      sClass: state.sClass,
+      opinion: state.opinion,
+      t1: `${state.t1.score}/3 (${state.t1.answer})`,
+      t2: `${state.t2.score}/3 (${state.t2.answer})`,
+      t3: `${state.t3.score}/4 (${state.t3.answer})`,
+      total: totalScore()
+    };
+    if (idx >= 0) list[idx] = record;
+    else list.push(record);
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+
+    if (GOOGLE_SHEET_WEBHOOK_URL && state.t3.done) {
+      fetch(GOOGLE_SHEET_WEBHOOK_URL, {
+        method: "POST",
+        mode: "no-cors",
+        body: JSON.stringify(record)
+      }).catch(() => {});
+    }
+  }
+
+  function openJournalModal() {
+    const list = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+    const wrap = document.getElementById("journalTableWrap");
+    if (!list.length) {
+      wrap.innerHTML = "<p>Әзірге сақталған нәтижелер жоқ.</p>";
+    } else {
+      let rows = list.map((r, i) => `
+        <tr>
+          <td>${i+1}</td>
+          <td>${r.name} (${r.sClass})</td>
+          <td style="text-align:left; max-width:220px;">${r.opinion}</td>
+          <td>${r.t1}</td>
+          <td>${r.t2}</td>
+          <td>${r.t3}</td>
+          <td><strong>${r.total} / 10</strong></td>
+        </tr>`).join("");
+      wrap.innerHTML = `
+        <table>
+          <thead><tr><th>№</th><th>Оқушы</th><th>Сабақ басындағы ойы</th><th>1-тапс.</th><th>2-тапс.</th><th>3-тапс.</th><th>Ұпай</th></tr></thead>
+          <tbody>${rows}</tbody>
+        </table>`;
+    }
+    document.getElementById("journalModal").classList.remove("hidden");
+  }
+
+  function closeJournalModal() {
+    document.getElementById("journalModal").classList.add("hidden");
+  }
+
+  function downloadStudentResult() {
+    const text = `11.2.2.3 — Ең қысқа жолды іздеу\nОқушы: ${state.name} (${state.sClass})\nОйы: ${state.opinion}\n1-тапсырма: ${state.t1.score}/3 (${state.t1.answer})\n2-тапсырма: ${state.t2.score}/3 (${state.t2.answer})\n3-тапсырма: ${state.t3.score}/4 (${state.t3.answer})\nЖалпы ұпай: ${totalScore()}/10`;
+    const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `${state.name || "Oqushy"}_11_2_2_3.txt`;
+    a.click();
+  }
+
+  function exportJournalCSV() {
+    const list = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+    if (!list.length) return;
+    let csv = "\uFEFF№;Аты-жөні;Сынып;Ойы;1-тапсырма;2-тапсырма;3-тапсырма;Жалпы ұпай\n";
+    list.forEach((r, i) => {
+      csv += `${i+1};"${r.name}";"${r.sClass}";"${r.opinion.replace(/"/g, '""')}";"${r.t1}";"${r.t2}";"${r.t3}";${r.total}\n`;
+    });
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "11_2_2_3_zhurnal.csv";
+    a.click();
+  }
+
+  function clearJournal() {
+    if (confirm("Журналдағы барлық жазбаларды өшіру керек пе?")) {
+      localStorage.removeItem(STORAGE_KEY);
+      openJournalModal();
+    }
+  }
+
+  // Бастапқы суреттерді салу
+  renderGraph1();
+  renderDijkstra();
+  renderGraph3();
+</script>
+</body>
+</html>
